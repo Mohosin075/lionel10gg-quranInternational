@@ -3,11 +3,14 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.Faq = exports.Public = void 0;
 const mongoose_1 = require("mongoose");
 const publicSchema = new mongoose_1.Schema({
-    content: { type: String },
+    content: { type: String, required: true },
     type: {
         type: String,
-        enum: ['privacy-policy', 'terms-and-condition', 'contact', 'about'],
+        required: true,
+        index: true,
     },
+    title: { type: String },
+    lastUpdated: { type: Date, default: Date.now },
 }, {
     timestamps: true,
 });

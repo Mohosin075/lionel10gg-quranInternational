@@ -11,9 +11,9 @@
   "type": "commonjs",
   "main": "src/server.ts",
   "scripts": {
-    "build": "tsc && node scripts/copy-static.cjs",
-    "start": "ts-node-dev --respawn --transpile-only src/server.ts",
-    "start:prod": "node dist/server.js",
+    "build": "node init && tsc && node scripts/copy-static.cjs",
+    "start": "node init && ts-node-dev --respawn --transpile-only src/server.ts",
+    "start:prod": "node init && node dist/server.js",
     "lint:check": "eslint .",
     "lint:fix": "eslint . --fix",
     "prettier:check": "prettier --check .",

@@ -27,6 +27,15 @@ const getAllPublics = (0, catchAsync_1.default)(async (req, res) => {
         data: result,
     });
 });
+const listAllPublics = (0, catchAsync_1.default)(async (req, res) => {
+    const result = await public_service_1.PublicServices.listAllPublics();
+    (0, sendResponse_1.default)(res, {
+        statusCode: http_status_codes_1.StatusCodes.OK,
+        success: true,
+        message: 'All public policies retrieved successfully',
+        data: result,
+    });
+});
 const deletePublic = (0, catchAsync_1.default)(async (req, res) => {
     const { id } = req.params;
     const result = await public_service_1.PublicServices.deletePublic(id);
@@ -110,6 +119,7 @@ const updatePublic = (0, catchAsync_1.default)(async (req, res) => {
 exports.PublicController = {
     createPublic,
     getAllPublics,
+    listAllPublics,
     deletePublic,
     createContact,
     createFaq,

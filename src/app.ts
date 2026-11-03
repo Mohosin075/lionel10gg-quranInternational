@@ -12,6 +12,8 @@ import globalErrorHandler from './app/middleware/globalErrorHandler'
 import config from './config'
 import { SubscriptionController } from './app/modules/subscription/subscription.controller'
 import { PaymentController } from './app/modules/payment/payment.controller'
+import { PublicServices } from './app/modules/public/public.service'
+import { renderPolicyHtml } from './app/modules/public/public.view'
 
 const app = express()
 
@@ -130,9 +132,80 @@ app.get('/', (req: Request, res: Response) => {
 
 app.use('/api/v1', router)
 
-// -------------------- Privacy Policy --------------------
-app.get('/privacy-policy', (req, res) => {
-  res.sendFile(path.join(__dirname, 'privacy-policy.html'))
+// -------------------- Public Compliance Policy HTML Pages --------------------
+const handlePolicyPage = async (
+  req: Request,
+  res: Response,
+  defaultType?: string,
+): Promise<void> => {
+  try {
+    const rawType =
+      defaultType ||
+      (req.params as any).type ||
+      req.path.replace(/^\//, '').replace(/\/$/, '')
+    const resolvedType =
+      rawType === 'privacy' || rawType === 'privacy-policy'
+        ? 'privacy-policy'
+        : rawType === 'terms' ||
+            rawType === 'terms-and-condition' ||
+            rawType === 'terms-and-conditions'
+          ? 'terms-and-conditions'
+          : rawType === 'deletion' ||
+              rawType === 'account-deletion' ||
+              rawType === 'data-deletion'
+            ? 'data-deletion'
+            : rawType
+
+    const policy = await PublicServices.getAllPublics(resolvedType)
+
+    if (policy) {
+      res.setHeader('Content-Type', 'text/html; charset=utf-8')
+      res.send(
+        renderPolicyHtml({
+          title: policy.title || resolvedType,
+          content: policy.content,
+          type: resolvedType,
+          lastUpdated: (policy as any).lastUpdated || (policy as any).updatedAt,
+        }),
+      )
+      return
+    }
+
+    // Fallback to static privacy-policy.html if exists
+    res.sendFile(path.join(__dirname, 'privacy-policy.html'))
+    return
+  } catch (error) {
+    res.status(StatusCodes.INTERNAL_SERVER_ERROR).send('<h1>Unable to load policy</h1>')
+    return
+  }
+}
+
+app.get('/privacy-policy', (req: Request, res: Response): void => {
+  void handlePolicyPage(req, res, 'privacy-policy')
+})
+app.get('/terms-and-conditions', (req: Request, res: Response): void => {
+  void handlePolicyPage(req, res, 'terms-and-conditions')
+})
+app.get('/terms-and-condition', (req: Request, res: Response): void => {
+  void handlePolicyPage(req, res, 'terms-and-conditions')
+})
+app.get('/data-deletion', (req: Request, res: Response): void => {
+  void handlePolicyPage(req, res, 'data-deletion')
+})
+app.get('/account-deletion', (req: Request, res: Response): void => {
+  void handlePolicyPage(req, res, 'data-deletion')
+})
+app.get('/disclaimer', (req: Request, res: Response): void => {
+  void handlePolicyPage(req, res, 'disclaimer')
+})
+app.get('/refund-policy', (req: Request, res: Response): void => {
+  void handlePolicyPage(req, res, 'refund-policy')
+})
+app.get('/policies/:type', (req: Request, res: Response): void => {
+  void handlePolicyPage(req, res)
+})
+app.get('/policy/:type', (req: Request, res: Response): void => {
+  void handlePolicyPage(req, res)
 })
 
 // -------------------- Error Handling --------------------

@@ -9,6 +9,8 @@ const router = express.Router()
 
 const adminOnly = auth(USER_ROLES.ADMIN, USER_ROLES.SUPER_ADMIN)
 
+router.get('/list', PublicController.listAllPublics)
+
 router.get('/faq/all', PublicController.getAllFaqs)
 router.get('/faq/single/:id', PublicController.getSingleFaq)
 router.post(

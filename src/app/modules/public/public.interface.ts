@@ -1,8 +1,13 @@
 import { Model } from 'mongoose'
 
 export type IPublic = {
+  _id?: string
   content: string
   type: string
+  title?: string
+  lastUpdated?: Date
+  createdAt?: Date
+  updatedAt?: Date
 }
 
 export interface IContact {

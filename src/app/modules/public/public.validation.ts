@@ -25,25 +25,17 @@ const contactZodSchema = z.object({
 export const PublicValidation = {
   create: z.object({
     body: z.object({
-      content: z.string(),
-      type: z.enum([
-        'privacy-policy',
-        'terms-and-condition',
-        'contact',
-        'about',
-      ]),
+      content: z.string({ required_error: 'Content is required' }),
+      type: z.string({ required_error: 'Type is required' }),
+      title: z.string().optional(),
     }),
   }),
 
   update: z.object({
     body: z.object({
-      content: z.string(),
-      type: z.enum([
-        'privacy-policy',
-        'terms-and-condition',
-        'contact',
-        'about',
-      ]),
+      content: z.string().optional(),
+      type: z.string().optional(),
+      title: z.string().optional(),
     }),
   }),
   contactZodSchema,
@@ -68,5 +60,6 @@ export const FaqValidations = {
 export const updatePublicZodSchema = z.object({
   body: z.object({
     content: z.string(),
+    title: z.string().optional(),
   }),
 })

@@ -3,11 +3,14 @@ import { FaqModel, IFaq, IPublic, PublicModel } from './public.interface'
 
 const publicSchema = new Schema<IPublic, PublicModel>(
   {
-    content: { type: String },
+    content: { type: String, required: true },
     type: {
       type: String,
-      enum: ['privacy-policy', 'terms-and-condition', 'contact', 'about'],
+      required: true,
+      index: true,
     },
+    title: { type: String },
+    lastUpdated: { type: Date, default: Date.now },
   },
   {
     timestamps: true,

@@ -12,6 +12,7 @@ const user_1 = require("../../../enum/user");
 const auth_1 = __importDefault(require("../../middleware/auth"));
 const router = express_1.default.Router();
 const adminOnly = (0, auth_1.default)(user_1.USER_ROLES.ADMIN, user_1.USER_ROLES.SUPER_ADMIN);
+router.get('/list', public_controller_1.PublicController.listAllPublics);
 router.get('/faq/all', public_controller_1.PublicController.getAllFaqs);
 router.get('/faq/single/:id', public_controller_1.PublicController.getSingleFaq);
 router.post('/faq', adminOnly, (0, validateRequest_1.default)(public_validation_1.FaqValidations.create), public_controller_1.PublicController.createFaq);

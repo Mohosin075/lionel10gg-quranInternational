@@ -17,18 +17,23 @@ const createPublic = catchAsync(async (req: Request, res: Response) => {
 })
 
 const getAllPublics = catchAsync(async (req: Request, res: Response) => {
-  const result = await PublicServices.getAllPublics(
-    req.params.type as
-      | 'privacy-policy'
-      | 'terms-and-condition'
-      | 'contact'
-      | 'about',
-  )
+  const result = await PublicServices.getAllPublics(req.params.type)
 
   sendResponse(res, {
     statusCode: StatusCodes.OK,
     success: true,
     message: `${req.params.type} retrieved successfully`,
+    data: result,
+  })
+})
+
+const listAllPublics = catchAsync(async (req: Request, res: Response) => {
+  const result = await PublicServices.listAllPublics()
+
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: 'All public policies retrieved successfully',
     data: result,
   })
 })
@@ -132,6 +137,7 @@ const updatePublic = catchAsync(async (req: Request, res: Response) => {
 export const PublicController = {
   createPublic,
   getAllPublics,
+  listAllPublics,
   deletePublic,
   createContact,
   createFaq,

@@ -9,42 +9,141 @@ const ApiError_1 = __importDefault(require("../../../errors/ApiError"));
 const public_model_1 = require("./public.model");
 const user_model_1 = require("../user/user.model");
 const emailHelper_1 = require("../../../helpers/emailHelper");
+const public_constants_1 = require("./public.constants");
+const resolveQueryTypes = (type) => {
+    const normalized = type.trim().toLowerCase();
+    if (normalized === 'terms-and-conditions' || normalized === 'terms-and-condition') {
+        return ['terms-and-conditions', 'terms-and-condition'];
+    }
+    if (normalized === 'data-deletion' || normalized === 'account-deletion') {
+        return ['data-deletion', 'account-deletion'];
+    }
+    return [normalized];
+};
 const createPublic = async (payload) => {
+    var _a, _b;
+    const normalizedType = payload.type.trim().toLowerCase();
+    const candidateTypes = resolveQueryTypes(normalizedType);
     const isExist = await public_model_1.Public.findOne({
-        type: payload.type,
+        type: { $in: candidateTypes },
     });
     if (isExist) {
-        await public_model_1.Public.findByIdAndUpdate(isExist._id, {
+        const updated = await public_model_1.Public.findByIdAndUpdate(isExist._id, {
             $set: {
                 content: payload.content,
+                title: payload.title || isExist.title || ((_a = public_constants_1.POLICY_META[normalizedType]) === null || _a === void 0 ? void 0 : _a.title),
+                lastUpdated: new Date(),
             },
         }, {
             new: true,
         });
+        return updated;
     }
     else {
-        const result = await public_model_1.Public.create(payload);
-        if (!result)
-            throw new ApiError_1.default(http_status_codes_1.StatusCodes.BAD_REQUEST, 'Failed to create Public');
+        const result = await public_model_1.Public.create({
+            ...payload,
+            type: normalizedType,
+            title: payload.title || ((_b = public_constants_1.POLICY_META[normalizedType]) === null || _b === void 0 ? void 0 : _b.title),
+            lastUpdated: new Date(),
+        });
+        if (!result) {
+            throw new ApiError_1.default(http_status_codes_1.StatusCodes.BAD_REQUEST, 'Failed to create Public policy');
+        }
+        return result;
     }
-    return `${payload.type} created successfully}`;
 };
 const getAllPublics = async (type) => {
-    const result = await public_model_1.Public.findOne({ type: type }).lean();
-    return result || null;
+    var _a, _b;
+    const normalizedType = type.trim().toLowerCase();
+    const candidateTypes = resolveQueryTypes(normalizedType);
+    const result = await public_model_1.Public.findOne({ type: { $in: candidateTypes } }).lean();
+    if (result) {
+        return {
+            ...result,
+            title: result.title || ((_a = public_constants_1.POLICY_META[result.type]) === null || _a === void 0 ? void 0 : _a.title) || normalizedType,
+            isDefault: false,
+        };
+    }
+    // Fallback to default template if not found in database
+    const defaultContent = public_constants_1.DEFAULT_POLICY_CONTENT[normalizedType] || public_constants_1.DEFAULT_POLICY_CONTENT[candidateTypes[0]];
+    if (defaultContent) {
+        return {
+            type: normalizedType,
+            title: ((_b = public_constants_1.POLICY_META[normalizedType]) === null || _b === void 0 ? void 0 : _b.title) || normalizedType,
+            content: defaultContent,
+            isDefault: true,
+            lastUpdated: new Date(),
+        };
+    }
+    return null;
+};
+const listAllPublics = async () => {
+    const canonicalTypes = [
+        'privacy-policy',
+        'terms-and-conditions',
+        'data-deletion',
+        'disclaimer',
+        'refund-policy',
+        'contact',
+        'about',
+    ];
+    const dbRecords = await public_model_1.Public.find({}).lean();
+    const recordMap = new Map();
+    for (const rec of dbRecords) {
+        recordMap.set(rec.type.toLowerCase(), rec);
+    }
+    return canonicalTypes.map(key => {
+        var _a, _b, _c, _d, _e, _f;
+        const candidateTypes = resolveQueryTypes(key);
+        const matchedRecord = candidateTypes.map(t => recordMap.get(t)).find(Boolean);
+        if (matchedRecord) {
+            return {
+                _id: matchedRecord._id,
+                type: key,
+                title: matchedRecord.title || ((_a = public_constants_1.POLICY_META[key]) === null || _a === void 0 ? void 0 : _a.title) || key,
+                content: matchedRecord.content,
+                category: ((_b = public_constants_1.POLICY_META[key]) === null || _b === void 0 ? void 0 : _b.category) || 'Policy',
+                description: ((_c = public_constants_1.POLICY_META[key]) === null || _c === void 0 ? void 0 : _c.description) || '',
+                isDefault: false,
+                lastUpdated: matchedRecord.lastUpdated || matchedRecord.updatedAt,
+            };
+        }
+        return {
+            type: key,
+            title: ((_d = public_constants_1.POLICY_META[key]) === null || _d === void 0 ? void 0 : _d.title) || key,
+            content: public_constants_1.DEFAULT_POLICY_CONTENT[key] || '',
+            category: ((_e = public_constants_1.POLICY_META[key]) === null || _e === void 0 ? void 0 : _e.category) || 'Policy',
+            description: ((_f = public_constants_1.POLICY_META[key]) === null || _f === void 0 ? void 0 : _f.description) || '',
+            isDefault: true,
+            lastUpdated: new Date(),
+        };
+    });
 };
 const deletePublic = async (id) => {
     const result = await public_model_1.Public.findByIdAndDelete(id);
     return result;
 };
+const updatePublic = async (id, payload) => {
+    const data = await public_model_1.Public.findById(id);
+    if (!data) {
+        throw new ApiError_1.default(http_status_codes_1.StatusCodes.NOT_FOUND, 'Public document not found');
+    }
+    const updateData = {
+        content: payload.content,
+        lastUpdated: new Date(),
+    };
+    if (payload.title) {
+        updateData.title = payload.title;
+    }
+    const result = await public_model_1.Public.findByIdAndUpdate(id, { $set: updateData }, { new: true });
+    return result;
+};
 const createContact = async (payload) => {
     try {
-        // Find admin user to send notification
         const admin = await user_model_1.User.findOne({ role: 'admin' });
         if (!admin || !admin.email) {
             throw new ApiError_1.default(http_status_codes_1.StatusCodes.INTERNAL_SERVER_ERROR, 'Admin user not found');
         }
-        // Send email notification to admin
         const emailData = {
             to: admin.email,
             subject: 'New Contact Form Submission',
@@ -88,7 +187,6 @@ const createFaq = async (payload) => {
     const result = await public_model_1.Faq.create(payload);
     if (!result)
         throw new ApiError_1.default(http_status_codes_1.StatusCodes.BAD_REQUEST, 'Failed to create Faq');
-    // redisClient.del(`public:${RedisKeys.FAQ}`)
     return result;
 };
 const getAllFaqs = async () => {
@@ -109,21 +207,10 @@ const deleteFaq = async (id) => {
     const result = await public_model_1.Faq.findByIdAndDelete(id);
     return result;
 };
-const updatePublic = async (id, payload) => {
-    const data = await public_model_1.Public.findById(id);
-    if (!data) {
-        throw new ApiError_1.default(http_status_codes_1.StatusCodes.NOT_FOUND, 'Public document not found');
-    }
-    // Filter payload to only allow 'content' field update
-    const updateData = {
-        content: payload.content,
-    };
-    const result = await public_model_1.Public.findByIdAndUpdate(id, { $set: updateData }, { new: true });
-    return result;
-};
 exports.PublicServices = {
     createPublic,
     getAllPublics,
+    listAllPublics,
     deletePublic,
     createContact,
     createFaq,
